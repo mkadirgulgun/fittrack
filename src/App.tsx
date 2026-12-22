@@ -1,3 +1,4 @@
+import { Cloud, Album } from "./Cloud";
 import { useEffect, useMemo, useState } from "react";
 import Plan, { summary, today, readWeek, dayIndex } from "./Plan";
 import { database, type Measurement, type Workout, type Photo } from "./db";
@@ -185,35 +186,7 @@ function Tracker({
       await db.measurements.delete(id);
     await refresh();
   };
-  const addPhoto = async (file?: File) => {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setNotice("Geçerli bir fotoğraf seç.");
-      return;
-    }
-    if (
-      !confirm(
-        "Google Drive bağlı değil. Fotoğraf yalnızca bu tarayıcıda saklanacak. Devam edilsin mi?",
-      )
-    )
-      return;
-    const data = await new Promise<string>((res) => {
-      const r = new FileReader();
-      r.onload = () => res(String(r.result));
-      r.readAsDataURL(file);
-    });
-    await db.photos.add({
-      date: today(),
-      week: weekNo(today()),
-      angle,
-      name: file.name,
-      data,
-    });
-    await refresh();
-    setNotice(
-      "Fotoğraf bu cihazda saklandı. Google Drive bağlantısı henüz yapılmadı.",
-    );
-  };
+  const target = { id, prefix, name: names[id] };
   const exportData = async () => {
     const data = {
       person: names[id],
@@ -542,9 +515,7 @@ function Tracker({
             <h1>
               Değişimi <em>gör.</em>
             </h1>
-            <p className="sub">
-              Fotoğraflar şimdilik yalnızca bu cihazda saklanır.
-            </p>
+            <p className="sub">Yeni fotoğraflar doğrudan Drive’a yüklenir.</p>
             <div className="card form-card">
               <h2>Fotoğraf ekle</h2>
               <div className="angle-row">
@@ -558,37 +529,19 @@ function Tracker({
                   </button>
                 ))}
               </div>
-              <label className="upload">
-                <Camera size={22} />
-                <b>Kamerayı aç</b>
-                <span>Fotoğraf seçtiğinde cihazına kaydedilir.</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="user"
-                  onChange={(e) => {
-                    addPhoto(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              <label className="upload">
-                <Camera size={20} />
-                <b>Galeriden seç</b>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    addPhoto(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
+              <Album
+                target={target}
+                angle={angle}
+                week={weekNo(today())}
+                date={today()}
+                local={photos}
+                profile={() => setTab("profile")}
+              />
             </div>
             <div className="section-head">
               <div>
                 <div className="eyebrow">ARŞİV</div>
-                <h2>Fotoğraf geçmişi</h2>
+                <h2>Eski yerel fotoğraflar</h2>
               </div>
             </div>
             <div className="photo-grid">
@@ -614,12 +567,11 @@ function Tracker({
               ))}
             </div>
             {photos.length === 0 && (
-              <div className="empty">Henüz fotoğraf eklenmedi.</div>
+              <div className="empty">Yerel fotoğraf yok.</div>
             )}
             <p className="warning">
-              Google Drive entegrasyonu henüz yapılandırılmadı. Bu nedenle
-              fotoğrafların Drive'a yüklendiği iddia edilmez. Tarayıcı
-              verilerini temizlemek yerel fotoğrafları silebilir.
+              Eski fotoğraflar otomatik yüklenmez. Tarayıcı verilerini silmeden
+              önce kopyaları kontrol et.
             </p>
           </>
         )}
@@ -706,14 +658,7 @@ function Tracker({
                 <Download size={17} /> JSON yedeği indir
               </button>
             </div>
-            <div className="card form-card">
-              <h2>Google Drive</h2>
-              <p className="muted">
-                Henüz bağlı değil. OAuth istemci bilgileri ve güvenli sunucu
-                yapılandırması olmadan bağlantı başlatılamaz.
-              </p>
-              <span className="status">● Bağlı değil</span>
-            </div>
+            <Cloud target={target} />
             <div className="card form-card">
               <h2>Programın</h2>
               <p className="muted">

@@ -1,3 +1,4 @@
+import { Compare } from "./Visual";
 import { useEffect, useState } from "react";
 import * as drive from "./drive";
 import type { Photo } from "./db";
@@ -285,6 +286,27 @@ export function Album({
         </button>
       )}
       <div role="status">{status}</div>
+      <Compare
+        key={angle + list.length + local.length}
+        pics={[
+          ...local
+            .filter((p) => p.angle === angle)
+            .map((p) => ({
+              src: p.data,
+              label: p.date + " · H" + p.week + " · Yerel",
+            })),
+          ...list
+            .filter((p) => p.appProperties?.angle === angle)
+            .map((p) => ({
+              remote: p.id,
+              label:
+                p.appProperties!.date +
+                " · H" +
+                p.appProperties!.week +
+                " · Drive",
+            })),
+        ].sort((a, b) => a.label.localeCompare(b.label))}
+      />
       {list.length > 0 && (
         <>
           <select

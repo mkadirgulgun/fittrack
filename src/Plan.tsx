@@ -1,3 +1,5 @@
+import { Timer, Partner } from "./Journal";
+import { Guide } from "./Visual";
 import { useState } from "react";
 import type { Workout } from "./db";
 export function today() {
@@ -8,7 +10,7 @@ export function today() {
 }
 const machine = "Dynamic 1001",
   band = "Direnç bandı";
-const moves = [
+export const moves = [
   [
     "Göğüs presi",
     machine,
@@ -126,10 +128,10 @@ type Session = { title: string; items: string[] };
 type Calendar = Record<string, Session>;
 export const dayIndex = (d: string) =>
   (new Date(d + "T12:00").getDay() + 6) % 7;
-function shift(d: string, n: number) {
+export function shift(d: string, n: number) {
   return new Date(Date.parse(d) + n * 86400000).toISOString().slice(0, 10);
 }
-function dates(d: string) {
+export function dates(d: string) {
   return days.map((_, i) => shift(d, i - dayIndex(d)));
 }
 function calendar(prefix: string): Calendar {
@@ -288,12 +290,18 @@ export function summary(w: Workout) {
         .join(" · ");
 }
 export default function Plan({
+  id,
+  names,
+  refresh,
   prefix,
   logs,
   save,
   remove,
   person,
 }: {
+  id: number;
+  names: string[];
+  refresh: () => Promise<void>;
   prefix: string;
   logs: Workout[];
   save: (w: Workout) => Promise<void>;
@@ -326,6 +334,8 @@ export default function Plan({
     last = logs.find((w) => w.name === name && w.date <= date);
   return (
     <>
+      <Timer prefix={prefix} />
+      <Partner key={"partner-"+date} {...{ id, names, date, refresh }} />
       <section className="card form-card">
         <div className="weeknav">
           <button
@@ -435,7 +445,15 @@ export default function Plan({
                       {gear} {area && "· " + area}
                     </small>
                   </summary>
-                  {tip && <p>{tip}</p>}
+                  {tip && (
+                    <>
+                      <p>{tip}</p>
+                      <Guide
+                        index={moves.findIndex((m) => m[0] === n)}
+                        area={area}
+                      />
+                    </>
+                  )}
                   <button
                     className="primary"
                     onClick={() => {

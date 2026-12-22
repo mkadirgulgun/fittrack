@@ -1,3 +1,4 @@
+import { Nutrition, Reports } from "./Journal";
 import { Cloud, Album } from "./Cloud";
 import { useEffect, useMemo, useState } from "react";
 import Plan, { summary, today, readWeek, dayIndex } from "./Plan";
@@ -27,7 +28,8 @@ import {
   CartesianGrid,
   Legend,
 } from "recharts";
-type Tab = "home" | "measure" | "photos" | "workout" | "profile";
+type Tab =
+  "diet" | "reports" | "home" | "measure" | "photos" | "workout" | "profile";
 const fields: [keyof Measurement, string, string][] = [
   ["weight", "Kilo", "kg"],
   ["waist", "Bel çevresi", "cm"],
@@ -192,6 +194,8 @@ function Tracker({
       person: names[id],
       goal,
       start,
+      nutrition: JSON.parse(localStorage.getItem(prefix + "diet") || "null"),
+      clock: JSON.parse(localStorage.getItem(prefix + "clock") || "null"),
       plan: JSON.parse(localStorage.getItem(prefix + "plan") || "{}"),
       measurements: rows,
       workouts,
@@ -275,6 +279,23 @@ function Tracker({
         </form>
       )}
       <main>
+        {["home", "reports", "diet"].includes(tab) && (
+          <div className="filters shortcuts">
+            {(["home", "diet", "reports"] as const).map((v, i) => (
+              <button
+                key={v}
+                aria-pressed={tab === v}
+                onClick={() => setTab(v)}
+              >
+                {["Özet", "Beslenme", "Gelişim"][i]}
+              </button>
+            ))}
+          </div>
+        )}
+        {tab === "diet" && <Nutrition prefix={prefix} />}
+        {tab === "reports" && (
+          <Reports {...{ id, names, logs: workouts, rows }} />
+        )}
         {tab === "home" && (
           <>
             <div className="eyebrow">
@@ -580,6 +601,9 @@ function Tracker({
             <div className="eyebrow">ANTRENMAN GÜNLÜĞÜ</div>
             <h1>Haftalık plan</h1>
             <Plan
+              id={id}
+              names={names}
+              refresh={refresh}
               prefix={prefix}
               person={names[id]}
               logs={workouts}
